@@ -27,6 +27,26 @@ suspend fun Result<PlaylistPage>.completed(): Result<PlaylistPage> =
         }
     }
 
+/**
+ * Like [completed], but a failed continuation fails the whole result instead of returning a short
+ * playlist that looks complete. The desktop detail view uses this because a silently truncated
+ * queue is worse than a retryable error.
+ */
+suspend fun Result<PlaylistPage>.completedOrThrow(): Result<PlaylistPage> =
+    completedOrThrow { continuation, playlistId ->
+        YouTube.playlistContinuation(continuation, playlistId).getOrThrow()
+    }
+
+internal suspend fun Result<PlaylistPage>.completedOrThrow(
+    fetchContinuation: suspend (String, String?) -> PlaylistContinuationPage?,
+): Result<PlaylistPage> =
+    runCatching {
+        val page = getOrThrow()
+        completePlaylistPage(page) { continuation ->
+            fetchContinuation(continuation, page.playlist.id)
+        }
+    }
+
 internal suspend fun completePlaylistPage(
     page: PlaylistPage,
     fetchContinuationPage: suspend (String) -> PlaylistContinuationPage?,

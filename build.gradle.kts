@@ -23,4 +23,5 @@ dependencies {
     // api(libs.innertubex)
     implementation(libs.re2j)
     testImplementation(libs.junit)
+    testImplementation(libs.coroutines.core)
 }
